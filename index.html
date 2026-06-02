@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NutriCalc — Calculadora de Macros</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#080810;--surface:#0f0f1a;--surface2:#13131f;--border:#1e1e2e;
+  --accent:#c084fc;--gold:#fbbf24;--green:#4ade80;--blue:#38bdf8;--red:#f87171;
+  --text:#f1f0ff;--muted:#6b6b8a;--white:#ffffff;
+  --prot-color:#c084fc;--carb-color:#fbbf24;--fat-color:#38bdf8;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-size:15px;line-height:1.6;min-height:100vh}
+
+/* ─── NAV ─── */
+nav{position:fixed;top:0;left:0;right:0;z-index:200;background:rgba(8,8,16,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between}
+.nav-logo{font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:2px;color:var(--white)}
+.nav-logo span{color:var(--accent)}
+.nav-tabs{display:flex;gap:4px}
+.nav-tab{background:none;border:none;color:var(--muted);font-family:'DM Sans',sans-serif;font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;padding:6px 14px;border-radius:3px;cursor:pointer;transition:all .2s}
+.nav-tab:hover{color:var(--text);background:rgba(255,255,255,.05)}
+.nav-tab.active{color:var(--accent);background:rgba(192,132,252,.1)}
+
+/* ─── SCREENS ─── */
+.screen{display:none;min-height:100vh;padding-top:72px}
+.screen.active{display:block}
+.container{max-width:760px;margin:0 auto;padding:32px 20px 60px}
+
+/* ─── STEP INDICATOR ─── */
+.steps{display:flex;align-items:center;gap:0;margin-bottom:40px}
+.step{display:flex;align-items:center;gap:8px;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);font-weight:600}
+.step-dot{width:28px;height:28px;border-radius:50%;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue',sans-serif;font-size:13px;transition:all .3s;flex-shrink:0}
+.step.done .step-dot{background:var(--green);border-color:var(--green);color:#000}
+.step.active .step-dot{background:var(--accent);border-color:var(--accent);color:#000;box-shadow:0 0 10px rgba(192,132,252,.4)}
+.step.active{color:var(--accent)}
+.step-line{flex:1;height:2px;background:var(--border);margin:0 8px}
+.step-line.done{background:var(--green)}
+
+/* ─── HERO SECTION ─── */
+.hero-small{text-align:center;margin-bottom:36px}
+.hero-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(192,132,252,.1);border:1px solid rgba(192,132,252,.25);color:var(--accent);font-size:10px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;padding:5px 14px;border-radius:2px;margin-bottom:16px}
+.hero-title{font-family:'Bebas Neue',sans-serif;font-size:clamp(36px,7vw,64px);letter-spacing:2px;line-height:.9;color:var(--white)}
+.hero-title .acc{color:var(--accent)}
+.hero-title .gold{color:var(--gold)}
+.hero-sub{margin-top:10px;font-size:12px;color:var(--muted);letter-spacing:1px}
+
+/* ─── FORM ─── */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px}
+.form-grid.full{grid-template-columns:1fr}
+.form-group{display:flex;flex-direction:column;gap:6px}
+.form-group label{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);font-weight:600}
+.form-group input,.form-group select{background:var(--surface);border:1px solid var(--border);border-radius:4px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;padding:12px 14px;transition:border-color .2s;-webkit-appearance:none;appearance:none}
+.form-group input:focus,.form-group select:focus{outline:none;border-color:var(--accent)}
+.form-group select option{background:var(--surface2)}
+.form-hint{font-size:11px;color:var(--muted);margin-top:2px}
+
+/* Sex toggle */
+.sex-toggle{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sex-btn{background:var(--surface);border:2px solid var(--border);border-radius:4px;color:var(--muted);font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;padding:12px;cursor:pointer;transition:all .2s;text-align:center}
+.sex-btn.active{border-color:var(--accent);background:rgba(192,132,252,.1);color:var(--accent)}
+
+/* BMR preview card */
+.bmr-preview{background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:16px 20px;margin-top:8px;display:none}
+.bmr-preview.show{display:block}
+.bmr-row{display:flex;justify-content:space-between;align-items:center;padding:4px 0;font-size:13px}
+.bmr-row:not(:last-child){border-bottom:1px solid var(--border)}
+.bmr-label{color:var(--muted)}
+.bmr-value{font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:1px;color:var(--gold)}
+
+/* ─── PRIMARY BUTTON ─── */
+.btn{display:block;width:100%;background:var(--accent);color:#000;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;padding:16px;border:none;border-radius:4px;cursor:pointer;transition:all .2s;margin-top:20px}
+.btn:hover{opacity:.9;transform:translateY(-1px)}
+.btn.secondary{background:none;border:2px solid var(--border);color:var(--muted);margin-top:10px}
+.btn.secondary:hover{border-color:var(--accent);color:var(--accent)}
+.btn.gold{background:var(--gold)}
+
+/* ─── GOAL CARDS ─── */
+.goal-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:24px}
+.goal-card{background:var(--surface);border:2px solid var(--border);border-radius:6px;padding:20px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden}
+.goal-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;transition:opacity .2s;opacity:0}
+.goal-card:hover{border-color:#2a2a3e;transform:translateY(-2px)}
+.goal-card.selected{border-color:var(--accent);background:rgba(192,132,252,.07)}
+.goal-card.selected::before{opacity:1}
+.goal-card.cut-agg::before{background:var(--red)}
+.goal-card.cut-mod::before{background:var(--accent)}
+.goal-card.recomp::before{background:var(--gold)}
+.goal-card.manut::before{background:var(--green)}
+.goal-card.surplus::before{background:var(--blue)}
+.goal-card.cut-agg.selected{border-color:var(--red);background:rgba(248,113,113,.07)}
+.goal-card.recomp.selected{border-color:var(--gold);background:rgba(251,191,36,.07)}
+.goal-card.manut.selected{border-color:var(--green);background:rgba(74,222,128,.07)}
+.goal-card.surplus.selected{border-color:var(--blue);background:rgba(56,189,248,.07)}
+.goal-icon{font-size:28px;margin-bottom:10px}
+.goal-name{font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:1px;margin-bottom:4px}
+.goal-desc{font-size:11px;color:var(--muted);line-height:1.4;margin-bottom:10px}
+.goal-kcal{font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:1px;color:var(--gold)}
+.goal-kcal-label{font-size:10px;color:var(--muted);letter-spacing:1px}
+.goal-check{position:absolute;top:12px;right:12px;width:20px;height:20px;border-radius:50%;background:var(--accent);display:none;align-items:center;justify-content:center;font-size:11px;color:#000;font-weight:900}
+.goal-card.selected .goal-check{display:flex}
+.goal-card.cut-agg.selected .goal-check{background:var(--red)}
+.goal-card.recomp.selected .goal-check{background:var(--gold)}
+.goal-card.manut.selected .goal-check{background:var(--green)}
+.goal-card.surplus.selected .goal-check{background:var(--blue)}
+
+/* recomp toggle */
+.recomp-days{display:none;gap:8px;margin-top:8px}
+.recomp-days.show{display:flex}
+.day-pill{flex:1;background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:3px;padding:6px 10px;font-size:10px;color:var(--muted);cursor:pointer;transition:all .15s;text-align:center;font-weight:600;letter-spacing:.5px}
+.day-pill.active{background:rgba(251,191,36,.15);border-color:var(--gold);color:var(--gold)}
+
+/* ─── RESULTS ─── */
+.result-hero{background:linear-gradient(135deg,var(--surface) 0%,rgba(192,132,252,.08) 100%);border:1px solid var(--border);border-radius:6px;padding:28px;margin-bottom:20px;text-align:center;position:relative;overflow:hidden}
+.result-hero::before{content:'';position:absolute;top:-40%;left:-20%;width:140%;height:140%;background:radial-gradient(ellipse,rgba(192,132,252,.06) 0%,transparent 70%);pointer-events:none}
+.result-goal-badge{display:inline-block;font-size:9px;letter-spacing:2px;text-transform:uppercase;font-weight:700;padding:4px 12px;border-radius:2px;margin-bottom:12px}
+.result-kcal{font-family:'Bebas Neue',sans-serif;font-size:72px;letter-spacing:2px;line-height:1;color:var(--gold)}
+.result-kcal-label{font-size:11px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-top:4px}
+.result-name{font-size:13px;color:var(--muted);margin-top:8px}
+.result-name strong{color:var(--text)}
+
+/* Macro cards */
+.macro-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.macro-card{background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:16px;text-align:center;position:relative;overflow:hidden}
+.macro-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.macro-card.prot::before{background:var(--prot-color)}
+.macro-card.carb::before{background:var(--carb-color)}
+.macro-card.fat-c::before{background:var(--fat-color)}
+.macro-icon{font-size:18px;margin-bottom:6px}
+.macro-label{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.macro-g{font-family:'Bebas Neue',sans-serif;font-size:36px;letter-spacing:1px}
+.macro-g.prot{color:var(--prot-color)}
+.macro-g.carb{color:var(--carb-color)}
+.macro-g.fat-c{color:var(--fat-color)}
+.macro-kcal{font-size:11px;color:var(--muted)}
+.macro-per-kg{font-size:10px;color:var(--muted);margin-top:2px}
+
+/* Chart */
+.chart-section{display:grid;grid-template-columns:160px 1fr;gap:24px;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:20px;margin-bottom:16px}
+.donut-wrap{position:relative;width:140px;height:140px;flex-shrink:0}
+.donut{width:140px;height:140px;border-radius:50%;position:relative}
+.donut-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none}
+.donut-center-val{font-family:'Bebas Neue',sans-serif;font-size:24px;color:var(--white);letter-spacing:1px}
+.donut-center-label{font-size:9px;color:var(--muted);letter-spacing:1px;text-transform:uppercase}
+.legend{display:flex;flex-direction:column;gap:12px}
+.legend-item{display:flex;align-items:center;gap:10px}
+.legend-dot{width:10px;height:10px;border-radius:2px;flex-shrink:0}
+.legend-name{font-size:12px;color:var(--muted);flex:1}
+.legend-pct{font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:1px}
+
+/* Extras grid */
+.extras-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.extra-card{background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:14px;text-align:center}
+.extra-icon{font-size:16px;margin-bottom:4px}
+.extra-label{font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:3px}
+.extra-val{font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:1px;color:var(--blue)}
+.extra-unit{font-size:10px;color:var(--muted)}
+
+/* Adjustment rules */
+.rules-box{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:4px;padding:16px 20px;margin-bottom:16px}
+.rules-title{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:10px}
+.rule{display:flex;gap:10px;font-size:12px;color:#b0b0c8;margin-bottom:7px;line-height:1.5}
+.rule::before{content:'→';color:var(--accent);flex-shrink:0;font-weight:700}
+
+/* ─── REFERENCE DOC ─── */
+.doc-container{max-width:760px;margin:0 auto;padding:32px 20px 80px}
+.doc-toc{background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:16px 20px;margin-bottom:32px}
+.doc-toc-title{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:10px}
+.doc-toc-list{list-style:none;display:flex;flex-wrap:wrap;gap:6px}
+.doc-toc-list a{font-size:11px;color:var(--muted);text-decoration:none;background:rgba(255,255,255,.04);padding:4px 10px;border-radius:2px;border:1px solid var(--border);transition:all .15s}
+.doc-toc-list a:hover{color:var(--accent);border-color:var(--accent)}
+.doc-section{margin-bottom:36px}
+.doc-section-title{font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:2px;color:var(--accent);margin-bottom:4px}
+.doc-section-line{height:1px;background:linear-gradient(90deg,var(--accent),transparent);margin-bottom:16px}
+.doc-text{font-size:13px;color:#b0b0c8;line-height:1.7;margin-bottom:12px}
+.doc-text strong{color:var(--text)}
+.doc-table{width:100%;border-collapse:collapse;font-size:12px;margin:12px 0}
+.doc-table thead tr{border-bottom:1px solid var(--accent)}
+.doc-table th{text-align:left;padding:9px 12px;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);font-weight:600}
+.doc-table td{padding:10px 12px;border-bottom:1px solid var(--border)}
+.doc-table tr:last-child td{border-bottom:none}
+.doc-table tr:hover td{background:rgba(255,255,255,.015)}
+.doc-table td:first-child{color:var(--text);font-weight:500}
+.doc-table td:last-child{color:var(--gold);font-family:'Bebas Neue',sans-serif;font-size:15px;letter-spacing:.5px}
+.doc-highlight{background:rgba(192,132,252,.07);border:1px solid rgba(192,132,252,.2);border-left:3px solid var(--accent);border-radius:4px;padding:14px 18px;margin:14px 0;font-size:12px;color:#c0c0d8;line-height:1.6}
+.doc-highlight strong{color:var(--accent)}
+
+/* ─── DIVIDER ─── */
+.divider{height:1px;background:var(--border);margin:20px 0}
+
+/* ─── TOAST ─── */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--green);color:#000;font-size:12px;font-weight:700;letter-spacing:1px;padding:10px 18px;border-radius:4px;transform:translateY(80px);opacity:0;transition:all .3s;z-index:999}
+.toast.show{transform:translateY(0);opacity:1}
+
+/* ─── RESPONSIVE ─── */
+@media(max-width:580px){
+  .form-grid{grid-template-columns:1fr}
+  .goal-grid{grid-template-columns:1fr}
+  .macro-cards{grid-template-columns:1fr 1fr}
+  .macro-cards .macro-card:last-child{grid-column:span 2}
+  .extras-grid{grid-template-columns:1fr 1fr}
+  .chart-section{grid-template-columns:1fr;justify-items:center}
+  .steps{gap:0}
+  .step span{display:none}
+  .nav-tabs{gap:2px}
+  .nav-tab{padding:5px 10px;font-size:10px}
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">NUTRI<span>CALC</span></div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="goTo('setup')">Perfil</button>
+    <button class="nav-tab" onclick="goTo('goal')" id="tab-goal">Objectivo</button>
+    <button class="nav-tab" onclick="goTo('results')" id="tab-results">Resultados</button>
+    <button class="nav-tab" onclick="goTo('reference')">Referência</button>
+  </div>
+</nav>
+
+<!-- ══════════════════ SCREEN 1: SETUP ══════════════════ -->
+<div class="screen active" id="screen-setup">
+  <div class="container">
+
+    <div class="steps">
+      <div class="step active" id="step1"><div class="step-dot">1</div><span>Perfil</span></div>
+      <div class="step-line" id="line1"></div>
+      <div class="step" id="step2"><div class="step-dot">2</div><span>Objectivo</span></div>
+      <div class="step-line" id="line2"></div>
+      <div class="step" id="step3"><div class="step-dot">3</div><span>Resultados</span></div>
+    </div>
+
+    <div class="hero-small">
+      <div class="hero-badge">Calculadora científica de macros</div>
+      <h1 class="hero-title">O TEU<br><span class="acc">PLANO</span><br><span class="gold">COMEÇA AQUI</span></h1>
+      <div class="hero-sub">Baseado nos princípios de nutrição de alta performance</div>
+    </div>
+
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Nome (opcional)</label>
+        <input type="text" id="name" placeholder="Como te chamas?">
+      </div>
+      <div class="form-group">
+        <label>Sexo</label>
+        <div class="sex-toggle">
+          <button class="sex-btn active" id="btn-male" onclick="setSex('M')">♂ Masculino</button>
+          <button class="sex-btn" id="btn-female" onclick="setSex('F')">♀ Feminino</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Idade (anos)</label>
+        <input type="number" id="age" min="16" max="80" placeholder="ex: 37" oninput="updateBMR()">
+      </div>
+      <div class="form-group">
+        <label>Peso (kg)</label>
+        <input type="number" id="weight" min="40" max="200" step="0.1" placeholder="ex: 67.0" oninput="updateBMR()">
+      </div>
+    </div>
+
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Altura (cm)</label>
+        <input type="number" id="height" min="140" max="220" placeholder="ex: 175" oninput="updateBMR()">
+      </div>
+      <div class="form-group">
+        <label>Nível de actividade</label>
+        <select id="activity" onchange="updateBMR()">
+          <option value="">Selecciona...</option>
+          <option value="1.2">Sedentário (escritório, pouco exercício)</option>
+          <option value="1.375">Levemente activo (1–3 treinos/semana)</option>
+          <option value="1.55">Moderadamente activo (3–5 treinos/semana)</option>
+          <option value="1.725">Muito activo (6–7 treinos/semana)</option>
+          <option value="1.9">Extremamente activo (atleta + trabalho físico)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="bmr-preview" id="bmr-preview">
+      <div class="bmr-row"><span class="bmr-label">BMR (Metabolismo Basal)</span><span class="bmr-value" id="prev-bmr">—</span></div>
+      <div class="bmr-row"><span class="bmr-label">TDEE (Gasto Total Diário)</span><span class="bmr-value" id="prev-tdee">—</span></div>
+    </div>
+
+    <button class="btn" onclick="goToGoal()">Escolher Objectivo →</button>
+
+  </div>
+</div>
+
+<!-- ══════════════════ SCREEN 2: GOAL ══════════════════ -->
+<div class="screen" id="screen-goal">
+  <div class="container">
+
+    <div class="steps">
+      <div class="step done" id="step1b"><div class="step-dot">✓</div><span>Perfil</span></div>
+      <div class="step-line done"></div>
+      <div class="step active"><div class="step-dot">2</div><span>Objectivo</span></div>
+      <div class="step-line" id="line2b"></div>
+      <div class="step" id="step3b"><div class="step-dot">3</div><span>Resultados</span></div>
+    </div>
+
+    <div class="hero-small">
+      <div class="hero-badge">Passo 2 de 3</div>
+      <h1 class="hero-title">QUAL É O<br><span class="gold">OBJECTIVO?</span></h1>
+      <div class="hero-sub" id="goal-intro">Selecciona o teu plano para esta fase</div>
+    </div>
+
+    <div class="goal-grid" id="goal-grid">
+
+      <div class="goal-card cut-agg" onclick="selectGoal('cut-agg')">
+        <div class="goal-check">✓</div>
+        <div class="goal-icon">🔥</div>
+        <div class="goal-name">Cutting Agressivo</div>
+        <div class="goal-desc">Défice intenso. Perda de gordura máxima com risco de perda muscular.</div>
+        <div class="goal-kcal" id="kcal-cut-agg">—</div>
+        <div class="goal-kcal-label">kcal / dia · 22 kcal/kg</div>
+      </div>
+
+      <div class="goal-card cut-mod" onclick="selectGoal('cut-mod')">
+        <div class="goal-check">✓</div>
+        <div class="goal-icon">⚡</div>
+        <div class="goal-name">Cutting Moderado</div>
+        <div class="goal-desc">Défice controlado. Perda de gordura preservando massa muscular.</div>
+        <div class="goal-kcal" id="kcal-cut-mod">—</div>
+        <div class="goal-kcal-label">kcal / dia · 25 kcal/kg</div>
+      </div>
+
+      <div class="goal-card recomp" onclick="selectGoal('recomp')">
+        <div class="goal-check">✓</div>
+        <div class="goal-icon">🔄</div>
+        <div class="goal-name">Recomposição Limpa</div>
+        <div class="goal-desc">Ciclagem calórica. Perder gordura e ganhar músculo simultaneamente.</div>
+        <div class="goal-kcal" id="kcal-recomp">—</div>
+        <div class="goal-kcal-label">kcal treino / <span id="kcal-recomp-rest">—</span> descanso</div>
+        <div class="recomp-days" id="recomp-days">
+          <div class="day-pill active" id="pill-train" onclick="event.stopPropagation();toggleRecompDay('train')">⚡ Treino</div>
+          <div class="day-pill" id="pill-rest" onclick="event.stopPropagation();toggleRecompDay('rest')">💤 Descanso</div>
+        </div>
+      </div>
+
+      <div class="goal-card manut" onclick="selectGoal('manut')">
+        <div class="goal-check">✓</div>
+        <div class="goal-icon">⚖️</div>
+        <div class="goal-name">Manutenção</div>
+        <div class="goal-desc">Equilíbrio calórico. Manter o físico actual consolidando os ganhos.</div>
+        <div class="goal-kcal" id="kcal-manut">—</div>
+        <div class="goal-kcal-label">kcal / dia · 33 kcal/kg</div>
+      </div>
+
+      <div class="goal-card surplus" onclick="selectGoal('surplus')" style="grid-column:span 2">
+        <div class="goal-check">✓</div>
+        <div class="goal-icon">💪</div>
+        <div class="goal-name">Surplus Limpo</div>
+        <div class="goal-desc">Excedente calórico controlado. Ganho de massa muscular com mínimo de gordura.</div>
+        <div class="goal-kcal" id="kcal-surplus">—</div>
+        <div class="goal-kcal-label">kcal / dia · 42 kcal/kg</div>
+      </div>
+
+    </div>
+
+    <button class="btn" onclick="goToResults()" id="btn-results" disabled style="opacity:.4">Ver o meu plano →</button>
+    <button class="btn secondary" onclick="goTo('setup')">← Voltar</button>
+
+  </div>
+</div>
+
+<!-- ══════════════════ SCREEN 3: RESULTS ══════════════════ -->
+<div class="screen" id="screen-results">
+  <div class="container">
+
+    <div class="steps">
+      <div class="step done"><div class="step-dot">✓</div><span>Perfil</span></div>
+      <div class="step-line done"></div>
+      <div class="step done"><div class="step-dot">✓</div><span>Objectivo</span></div>
+      <div class="step-line done"></div>
+      <div class="step active"><div class="step-dot">3</div><span>Resultados</span></div>
+    </div>
+
+    <!-- Hero result -->
+    <div class="result-hero">
+      <div class="result-goal-badge" id="r-badge">—</div>
+      <div class="result-kcal" id="r-kcal">—</div>
+      <div class="result-kcal-label">CALORIAS DIÁRIAS</div>
+      <div class="result-name" id="r-name">—</div>
+    </div>
+
+    <!-- Recomp day toggle (only shown for recomp) -->
+    <div id="recomp-toggle" style="display:none;margin-bottom:14px">
+      <div class="recomp-days show" style="margin:0">
+        <div class="day-pill active" id="r-pill-train" onclick="switchResultDay('train')">⚡ Dia de Treino</div>
+        <div class="day-pill" id="r-pill-rest" onclick="switchResultDay('rest')">💤 Dia de Descanso</div>
+      </div>
+    </div>
+
+    <!-- Macro cards -->
+    <div class="macro-cards">
+      <div class="macro-card prot">
+        <div class="macro-icon">🥩</div>
+        <div class="macro-label">Proteína</div>
+        <div class="macro-g prot" id="r-prot-g">—g</div>
+        <div class="macro-kcal" id="r-prot-kcal">— kcal</div>
+        <div class="macro-per-kg" id="r-prot-kg">— g/kg</div>
+      </div>
+      <div class="macro-card carb">
+        <div class="macro-icon">🍠</div>
+        <div class="macro-label">Hidratos</div>
+        <div class="macro-g carb" id="r-carb-g">—g</div>
+        <div class="macro-kcal" id="r-carb-kcal">— kcal</div>
+        <div class="macro-per-kg" id="r-carb-kg">— g/kg</div>
+      </div>
+      <div class="macro-card fat-c">
+        <div class="macro-icon">🥑</div>
+        <div class="macro-label">Gordura</div>
+        <div class="macro-g fat-c" id="r-fat-g">—g</div>
+        <div class="macro-kcal" id="r-fat-kcal">— kcal</div>
+        <div class="macro-per-kg" id="r-fat-kg">— g/kg</div>
+      </div>
+    </div>
+
+    <!-- Donut chart -->
+    <div class="chart-section">
+      <div class="donut-wrap">
+        <div class="donut" id="donut-chart"></div>
+        <div class="donut-center">
+          <div class="donut-center-val" id="donut-pct">—%</div>
+          <div class="donut-center-label">proteína</div>
+        </div>
+      </div>
+      <div class="legend">
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--prot-color)"></div>
+          <span class="legend-name">Proteína</span>
+          <span class="legend-pct" style="color:var(--prot-color)" id="leg-prot">—%</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--carb-color)"></div>
+          <span class="legend-name">Hidratos</span>
+          <span class="legend-pct" style="color:var(--carb-color)" id="leg-carb">—%</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--fat-color)"></div>
+          <span class="legend-name">Gordura</span>
+          <span class="legend-pct" style="color:var(--fat-color)" id="leg-fat">—%</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Extras -->
+    <div class="extras-grid">
+      <div class="extra-card">
+        <div class="extra-icon">💧</div>
+        <div class="extra-label">Água mínima</div>
+        <div class="extra-val" id="r-water">—</div>
+        <div class="extra-unit">litros / dia</div>
+      </div>
+      <div class="extra-card">
+        <div class="extra-icon">☕</div>
+        <div class="extra-label">Cafeína pré-treino</div>
+        <div class="extra-val" id="r-caffeine">—</div>
+        <div class="extra-unit">mg (30–60 min antes)</div>
+      </div>
+      <div class="extra-card">
+        <div class="extra-icon">🌿</div>
+        <div class="extra-label">Fibra diária</div>
+        <div class="extra-val" id="r-fiber">—</div>
+        <div class="extra-unit">gramas</div>
+      </div>
+    </div>
+
+    <!-- Rules -->
+    <div class="rules-box">
+      <div class="rules-title" id="rules-title">Regras de ajuste</div>
+      <div id="rules-content"></div>
+    </div>
+
+    <button class="btn secondary" onclick="goTo('goal')">← Alterar objectivo</button>
+    <button class="btn" onclick="goTo('setup')" style="background:var(--surface);border:2px solid var(--border);color:var(--muted);margin-top:8px">🔄 Novo cálculo</button>
+
+  </div>
+</div>
+
+<!-- ══════════════════ SCREEN 4: REFERENCE ══════════════════ -->
+<div class="screen" id="screen-reference">
+  <div class="doc-container">
+
+    <div class="hero-small" style="margin-bottom:24px">
+      <div class="hero-badge">Documento original · Fevereiro 2026</div>
+      <h1 class="hero-title">PRINCÍPIOS<br><span class="acc">NUTRICIONAIS</span></h1>
+      <div class="hero-sub">Guia completo de referência — macros, micronutrientes e hidratação</div>
+    </div>
+
+    <div class="doc-toc">
+      <div class="doc-toc-title">Índice</div>
+      <ul class="doc-toc-list">
+        <li><a href="#ref-calorias">Calorias por kg</a></li>
+        <li><a href="#ref-proteina">Proteína</a></li>
+        <li><a href="#ref-gordura">Gordura</a></li>
+        <li><a href="#ref-hidratacao">Hidratação</a></li>
+        <li><a href="#ref-micro">Micronutrientes</a></li>
+        <li><a href="#ref-tabela">Tabela Completa</a></li>
+        <li><a href="#ref-calculo">Cálculo Rápido</a></li>
+      </ul>
+    </div>
+
+    <!-- CALORIAS -->
+    <div class="doc-section" id="ref-calorias">
+      <div class="doc-section-title">Estimativa de Calorias por Kg</div>
+      <div class="doc-section-line"></div>
+      <div class="doc-text">Para manter o peso ou ter uma base de cálculo inicial, a recomendação convertida fica entre <strong>31 e 35 calorias por kg</strong>. O ponto de partida varia conforme o objectivo.</div>
+      <table class="doc-table">
+        <thead><tr><th>Objectivo</th><th>Referência (lb)</th><th>Conversão (kg)</th></tr></thead>
+        <tbody>
+          <tr><td>Manutenção (Baixa)</td><td>14 cal/lb</td><td>31 cal/kg</td></tr>
+          <tr><td>Manutenção (Média)</td><td>15 cal/lb</td><td>33 cal/kg</td></tr>
+          <tr><td>Manutenção (Alta)</td><td>16 cal/lb</td><td>35 cal/kg</td></tr>
+        </tbody>
+      </table>
+      <div class="doc-highlight"><strong>Nota importante:</strong> Estes números são um ponto de partida. O nível de actividade física é o principal factor determinante — um atleta pode usar 35 kcal/kg ou mais, enquanto um sedentário mira no limite inferior.</div>
+      <table class="doc-table">
+        <thead><tr><th>Objectivo</th><th>Referência (lb)</th><th>Conversão (kg)</th></tr></thead>
+        <tbody>
+          <tr><td>Défice — Perda de gordura</td><td>10–12 kcal/lb</td><td>22–26 kcal/kg</td></tr>
+          <tr><td>Manutenção — Equilíbrio</td><td>14–16 kcal/lb</td><td>31–35 kcal/kg</td></tr>
+          <tr><td>Surplus — Ganho de massa</td><td>18–20 kcal/lb</td><td>40–44 kcal/kg</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- PROTEÍNA -->
+    <div class="doc-section" id="ref-proteina">
+      <div class="doc-section-title">Proteína</div>
+      <div class="doc-section-line"></div>
+      <div class="doc-text">A recomendação de <strong>0.82g por pound (1.8g/kg)</strong> é amplamente considerada o sweet spot na literatura científica para a maioria das pessoas que praticam musculação ou treino de resistência para ganhar ou manter massa muscular.</div>
+      <table class="doc-table">
+        <thead><tr><th>Nível de Actividade</th><th>Referência (lb)</th><th>Conversão (kg)</th></tr></thead>
+        <tbody>
+          <tr><td>Sedentário / Base</td><td>0.36g/lb</td><td>0.8g/kg</td></tr>
+          <tr><td>Atleta / Musculação</td><td>0.82g/lb</td><td>1.8g/kg</td></tr>
+          <tr><td>Cutting — Protecção muscular</td><td>1.0g/lb</td><td>2.2g/kg</td></tr>
+          <tr><td>Limite Superior Útil</td><td>1.2g/lb</td><td>2.6g/kg</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- GORDURA -->
+    <div class="doc-section" id="ref-gordura">
+      <div class="doc-section-title">Gordura (Lípidos)</div>
+      <div class="doc-section-line"></div>
+      <div class="doc-text">A gordura tem uma <strong>margem mínima de segurança para saúde hormonal</strong>. Nunca descer abaixo do mínimo saudável independentemente do objectivo.</div>
+      <table class="doc-table">
+        <thead><tr><th>Recomendação</th><th>Referência (lb)</th><th>Conversão (kg)</th></tr></thead>
+        <tbody>
+          <tr><td>Mínimo Saudável</td><td>0.3g/lb</td><td>0.65g/kg</td></tr>
+          <tr><td>Padrão — Equilibrado</td><td>0.45g/lb</td><td>1.0g/kg</td></tr>
+          <tr><td>Dieta Alta em Gordura</td><td>0.6g/lb</td><td>1.3g/kg</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- HIDRATAÇÃO -->
+    <div class="doc-section" id="ref-hidratacao">
+      <div class="doc-section-title">Hidratação</div>
+      <div class="doc-section-line"></div>
+      <div class="doc-text">A água corporal afecta directamente o desempenho, a recuperação e até a precisão das medições de composição corporal (BIA).</div>
+      <table class="doc-table">
+        <thead><tr><th>Parâmetro</th><th>Cálculo</th><th>Exemplo 67kg</th></tr></thead>
+        <tbody>
+          <tr><td>Água mínima diária</td><td>35 ml/kg</td><td>2.3 L</td></tr>
+          <tr><td>Água recomendada</td><td>40 ml/kg</td><td>2.7 L</td></tr>
+          <tr><td>Água atleta activo</td><td>45 ml/kg</td><td>3.0 L</td></tr>
+        </tbody>
+      </table>
+      <div class="doc-highlight"><strong>Cafeína pré-treino:</strong> 3–6 mg/kg, tomada 30–60 minutos antes do treino. Para 67kg: 200–400mg (equivalente a 2–4 expressos).</div>
+    </div>
+
+    <!-- MICRONUTRIENTES -->
+    <div class="doc-section" id="ref-micro">
+      <div class="doc-section-title">Micronutrientes e Fibra</div>
+      <div class="doc-section-line"></div>
+      <table class="doc-table">
+        <thead><tr><th>Parâmetro</th><th>Referência</th><th>Nota</th></tr></thead>
+        <tbody>
+          <tr><td>Fibra</td><td>10–15g por 1.000 kcal</td><td>Para 2.000 kcal: 20–30g/dia</td></tr>
+          <tr><td>Sódio mínimo</td><td>1.500 mg/dia</td><td>—</td></tr>
+          <tr><td>Sódio padrão</td><td>2.300 mg/dia</td><td>≈ 1 colher de chá de sal</td></tr>
+          <tr><td>Extra por treino intenso</td><td>+500 mg/hora</td><td>Se suar muito</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- TABELA COMPLETA -->
+    <div class="doc-section" id="ref-tabela">
+      <div class="doc-section-title">Tabela Completa de Referência</div>
+      <div class="doc-section-line"></div>
+      <div class="doc-text">Guia personalizado para <strong>66–67 kg</strong> — Fevereiro 2026.</div>
+      <table class="doc-table">
+        <thead><tr><th>Objectivo</th><th>kcal/kg</th><th>Total Diário (66kg)</th></tr></thead>
+        <tbody>
+          <tr><td>Défice (Secar)</td><td>22–26</td><td>1.450–1.720 kcal</td></tr>
+          <tr><td>Manutenção</td><td>31–35</td><td>2.050–2.310 kcal</td></tr>
+          <tr><td>Surplus (Bulking)</td><td>40–44</td><td>2.640–2.900 kcal</td></tr>
+        </tbody>
+      </table>
+      <table class="doc-table" style="margin-top:12px">
+        <thead><tr><th>Macro</th><th>Recomendação</th><th>Total/dia (66kg)</th></tr></thead>
+        <tbody>
+          <tr><td>Proteína Base</td><td>1.8g/kg</td><td>119g</td></tr>
+          <tr><td>Proteína Optimizada</td><td>2.2g/kg</td><td>145g</td></tr>
+          <tr><td>Gordura Padrão</td><td>1.0g/kg</td><td>66g</td></tr>
+          <tr><td>Gordura Mínima</td><td>0.7g/kg</td><td>46g</td></tr>
+          <tr><td>Hidratos</td><td>Variável</td><td>Restante</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- CÁLCULO RÁPIDO -->
+    <div class="doc-section" id="ref-calculo">
+      <div class="doc-section-title">Cálculo Rápido</div>
+      <div class="doc-section-line"></div>
+      <table class="doc-table">
+        <thead><tr><th>Nutriente</th><th>Valor energético</th></tr></thead>
+        <tbody>
+          <tr><td>1g Proteína</td><td>4 kcal</td></tr>
+          <tr><td>1g Hidrato de Carbono</td><td>4 kcal</td></tr>
+          <tr><td>1g Gordura</td><td>9 kcal</td></tr>
+          <tr><td>1g Álcool</td><td>7 kcal ⚠️</td></tr>
+        </tbody>
+      </table>
+      <div class="doc-highlight">
+        <strong>Regras de ajuste rápido:</strong><br>
+        → Se o peso não descer (cutting): Reduz 100–200 kcal nos Hidratos de Carbono.<br>
+        → Se a performance no treino cair: Sobe 20–30g de HC e retira na Gordura para manter as calorias.<br>
+        → Prioridade absoluta: bate sempre a meta de <strong>Proteína</strong> e <strong>Água</strong> primeiro.
+      </div>
+      <div class="doc-highlight" style="border-left-color:var(--gold)">
+        <strong>Conversão rápida lbs → kg:</strong> Peso: multiply lb × 0.45 → kg. Macros: multiply g/lb × 2.2 → g/kg
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── STATE ───
+const state = {
+  sex: 'M',
+  name: '',
+  age: null,
+  weight: null,
+  height: null,
+  activity: null,
+  bmr: null,
+  tdee: null,
+  goal: null,
+  recompDay: 'train'
+};
+
+// ─── GOAL CONFIG ───
+const GOALS = {
+  'cut-agg': {
+    label: '🔥 Cutting Agressivo',
+    kcalPerKg: { default: 22 },
+    protPerKg: 2.2,
+    fatPerKg: 1.0,
+    badgeColor: 'background:rgba(248,113,113,.2);color:#f87171',
+    rules: [
+      'Se o peso não descer após 2 semanas: reduzir mais 100 kcal nos hidratos.',
+      'Se a performance cair muito: adicionar 20g HC no pré-treino (retira na gordura).',
+      'Proteína é inegociável — nunca baixar abaixo do target.',
+      'Não manter mais de 6–8 semanas seguidas — risco de catabolismo muscular.',
+      'Preferir pesagem semanal (segunda de manhã, em jejum) para dados limpos.'
+    ]
+  },
+  'cut-mod': {
+    label: '⚡ Cutting Moderado',
+    kcalPerKg: { default: 25 },
+    protPerKg: 2.2,
+    fatPerKg: 1.0,
+    badgeColor: 'background:rgba(192,132,252,.2);color:#c084fc',
+    rules: [
+      'Ritmo sustentável — perda de ~0.3–0.5% BF por semana é o ideal.',
+      'Se o peso não descer: reduzir 100 kcal nos hidratos (não na proteína).',
+      'Se a performance cair: adicionar 20–30g HC pré-treino.',
+      'Hidratos maioritariamente pré-treino e almoço. Jantar low-carb.',
+      'Protocolo pode ser mantido até atingir o objectivo visual.'
+    ]
+  },
+  'recomp': {
+    label: '🔄 Recomposição Limpa',
+    kcalPerKg: { train: 31, rest: 24 },
+    protPerKg: 2.2,
+    fatPerKg: 1.0,
+    badgeColor: 'background:rgba(251,191,36,.2);color:#fbbf24',
+    rules: [
+      'Dias de treino: comer mais (31 kcal/kg) — o corpo usa para construir músculo.',
+      'Dias de descanso: comer menos (24 kcal/kg) — evita acumular gordura.',
+      'Proteína igual todos os dias (2.2g/kg) — é o que protege o músculo.',
+      'HC são a variável: altos quando treinas, baixos quando descansas.',
+      'Melhor protocolo para manter definição enquanto constrói músculo.'
+    ]
+  },
+  'manut': {
+    label: '⚖️ Manutenção',
+    kcalPerKg: { default: 33 },
+    protPerKg: 2.0,
+    fatPerKg: 1.0,
+    badgeColor: 'background:rgba(74,222,128,.2);color:#4ade80',
+    rules: [
+      'Objectivo: manter o físico actual sem ganhar nem perder.',
+      'Se o peso subir consistentemente: reduzir 100–150 kcal nos HC.',
+      'Se o peso descer: adicionar 100–150 kcal em HC ou gordura.',
+      'Boa base para transição entre fases (após cutting antes de bulk).',
+      'Manter proteína alta (2.0g/kg) para preservar a massa muscular.'
+    ]
+  },
+  'surplus': {
+    label: '💪 Surplus Limpo',
+    kcalPerKg: { default: 42 },
+    protPerKg: 1.8,
+    fatPerKg: 1.0,
+    badgeColor: 'background:rgba(56,189,248,.2);color:#38bdf8',
+    rules: [
+      'Excedente calórico controlado: ~300–500 kcal acima da manutenção.',
+      'Ganho esperado: 0.5–1 kg de músculo por mês (natural, atleta treinado).',
+      'Hidratos como principal fonte de calorias extra — não gordura.',
+      'Se estiver a ganhar gordura demasiado rápido: reduzir 200 kcal nos HC.',
+      'Monitorizar composição corporal (BIA ou espelho) não só o peso.'
+    ]
+  }
+};
+
+// ─── NAVIGATION ───
+function goTo(screenId) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('screen-' + screenId).classList.add('active');
+  const tabMap = { setup:0, goal:1, results:2, reference:3 };
+  document.querySelectorAll('.nav-tab')[tabMap[screenId]]?.classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+// ─── SEX TOGGLE ───
+function setSex(s) {
+  state.sex = s;
+  document.getElementById('btn-male').classList.toggle('active', s === 'M');
+  document.getElementById('btn-female').classList.toggle('active', s === 'F');
+  updateBMR();
+}
+
+// ─── BMR CALCULATION ───
+function calcBMR(w, h, a, sex) {
+  if (sex === 'M') return 10 * w + 6.25 * h - 5 * a + 5;
+  return 10 * w + 6.25 * h - 5 * a - 161;
+}
+
+function updateBMR() {
+  const w = parseFloat(document.getElementById('weight').value);
+  const h = parseFloat(document.getElementById('height').value);
+  const a = parseFloat(document.getElementById('age').value);
+  const act = parseFloat(document.getElementById('activity').value);
+  const preview = document.getElementById('bmr-preview');
+  if (w && h && a && act) {
+    const bmr = calcBMR(w, h, a, state.sex);
+    const tdee = bmr * act;
+    state.bmr = Math.round(bmr);
+    state.tdee = Math.round(tdee);
+    document.getElementById('prev-bmr').textContent = Math.round(bmr) + ' kcal';
+    document.getElementById('prev-tdee').textContent = Math.round(tdee) + ' kcal';
+    preview.classList.add('show');
+    updateGoalKcal(w);
+  } else {
+    preview.classList.remove('show');
+  }
+}
+
+// ─── UPDATE GOAL KCAL PREVIEWS ───
+function updateGoalKcal(w) {
+  if (!w) return;
+  document.getElementById('kcal-cut-agg').textContent = Math.round(w * 22);
+  document.getElementById('kcal-cut-mod').textContent = Math.round(w * 25);
+  document.getElementById('kcal-recomp').textContent = Math.round(w * 31);
+  document.getElementById('kcal-recomp-rest').textContent = Math.round(w * 24);
+  document.getElementById('kcal-manut').textContent = Math.round(w * 33);
+  document.getElementById('kcal-surplus').textContent = Math.round(w * 42);
+}
+
+// ─── GO TO GOAL ───
+function goToGoal() {
+  const w = parseFloat(document.getElementById('weight').value);
+  const h = parseFloat(document.getElementById('height').value);
+  const a = parseFloat(document.getElementById('age').value);
+  const act = parseFloat(document.getElementById('activity').value);
+  if (!w || !h || !a || !act) { showToast('Preenche todos os campos!'); return; }
+  state.weight = w; state.height = h; state.age = a; state.activity = act;
+  state.name = document.getElementById('name').value || '';
+  updateGoalKcal(w);
+  const intro = state.name
+    ? `Olá ${state.name}! TDEE estimado: ${state.tdee} kcal/dia`
+    : `TDEE estimado: ${state.tdee} kcal/dia`;
+  document.getElementById('goal-intro').textContent = intro;
+  goTo('goal');
+}
+
+// ─── SELECT GOAL ───
+function selectGoal(g) {
+  state.goal = g;
+  document.querySelectorAll('.goal-card').forEach(c => c.classList.remove('selected'));
+  document.querySelector('.goal-card.' + g).classList.add('selected');
+  document.getElementById('recomp-days').style.display = g === 'recomp' ? 'flex' : 'none';
+  const btn = document.getElementById('btn-results');
+  btn.disabled = false;
+  btn.style.opacity = '1';
+}
+
+function toggleRecompDay(day) {
+  state.recompDay = day;
+  document.getElementById('pill-train').classList.toggle('active', day === 'train');
+  document.getElementById('pill-rest').classList.toggle('active', day === 'rest');
+}
+
+// ─── MACRO CALCULATION ───
+function calcMacros(w, goalKey, day='default') {
+  const cfg = GOALS[goalKey];
+  const kcalPerKg = cfg.kcalPerKg[day] || cfg.kcalPerKg['default'];
+  const totalKcal = Math.round(w * kcalPerKg);
+  const prot = Math.round(w * cfg.protPerKg);
+  const fat = Math.round(w * cfg.fatPerKg);
+  const protKcal = prot * 4;
+  const fatKcal = fat * 9;
+  const carbKcal = Math.max(0, totalKcal - protKcal - fatKcal);
+  const carb = Math.round(carbKcal / 4);
+  return { totalKcal, prot, fat, carb, protKcal, fatKcal, carbKcal };
+}
+
+// ─── GO TO RESULTS ───
+function goToResults() {
+  if (!state.goal) { showToast('Selecciona um objectivo!'); return; }
+  renderResults(state.goal, state.recompDay);
+  goTo('results');
+  document.querySelectorAll('.nav-tab')[2].classList.add('active');
+}
+
+function renderResults(goalKey, day='default') {
+  const w = state.weight;
+  const cfg = GOALS[goalKey];
+  const isRecomp = goalKey === 'recomp';
+  const activeDay = isRecomp ? day : 'default';
+  const m = calcMacros(w, goalKey, activeDay);
+
+  // Hero
+  const badge = document.getElementById('r-badge');
+  badge.textContent = cfg.label;
+  badge.style.cssText = cfg.badgeColor + ';font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;padding:5px 14px;border-radius:2px';
+  document.getElementById('r-kcal').textContent = m.totalKcal.toLocaleString('pt');
+  const dayLabel = isRecomp ? (day === 'train' ? ' · Dia de Treino' : ' · Dia de Descanso') : '';
+  const nameLabel = state.name ? `Plano para <strong>${state.name}</strong> · ${w} kg${dayLabel}` : `${w} kg${dayLabel}`;
+  document.getElementById('r-name').innerHTML = nameLabel;
+
+  // Recomp toggle
+  document.getElementById('recomp-toggle').style.display = isRecomp ? 'block' : 'none';
+
+  // Macros
+  document.getElementById('r-prot-g').textContent = m.prot + 'g';
+  document.getElementById('r-prot-kcal').textContent = m.protKcal + ' kcal';
+  document.getElementById('r-prot-kg').textContent = (m.prot/w).toFixed(1) + 'g/kg';
+  document.getElementById('r-carb-g').textContent = m.carb + 'g';
+  document.getElementById('r-carb-kcal').textContent = m.carbKcal + ' kcal';
+  document.getElementById('r-carb-kg').textContent = (m.carb/w).toFixed(1) + 'g/kg';
+  document.getElementById('r-fat-g').textContent = m.fat + 'g';
+  document.getElementById('r-fat-kcal').textContent = m.fatKcal + ' kcal';
+  document.getElementById('r-fat-kg').textContent = (m.fat/w).toFixed(1) + 'g/kg';
+
+  // Chart
+  const total = m.protKcal + m.carbKcal + m.fatKcal;
+  const pPct = Math.round(m.protKcal / total * 100);
+  const cPct = Math.round(m.carbKcal / total * 100);
+  const fPct = 100 - pPct - cPct;
+  const pDeg = pPct * 3.6;
+  const cDeg = cPct * 3.6;
+  document.getElementById('donut-chart').style.background =
+    `conic-gradient(#c084fc 0deg ${pDeg}deg, #fbbf24 ${pDeg}deg ${pDeg+cDeg}deg, #38bdf8 ${pDeg+cDeg}deg 360deg)`;
+  // Inner hole
+  document.getElementById('donut-chart').style.cssText += `;-webkit-mask:radial-gradient(transparent 52px, black 53px);mask:radial-gradient(transparent 52px, black 53px)`;
+  document.getElementById('donut-pct').textContent = pPct + '%';
+  document.getElementById('leg-prot').textContent = pPct + '%';
+  document.getElementById('leg-carb').textContent = cPct + '%';
+  document.getElementById('leg-fat').textContent = fPct + '%';
+
+  // Extras
+  document.getElementById('r-water').textContent = (w * 0.04).toFixed(1);
+  document.getElementById('r-caffeine').textContent = Math.round(w * 4);
+  document.getElementById('r-fiber').textContent = Math.round(m.totalKcal / 1000 * 12) + '–' + Math.round(m.totalKcal / 1000 * 15);
+
+  // Rules
+  const rulesTitle = document.getElementById('rules-title');
+  const rulesContent = document.getElementById('rules-content');
+  rulesTitle.textContent = `Regras de ajuste — ${cfg.label.split(' ').slice(1).join(' ')}`;
+  rulesContent.innerHTML = cfg.rules.map(r => `<div class="rule">${r}</div>`).join('');
+}
+
+function switchResultDay(day) {
+  state.recompDay = day;
+  document.getElementById('r-pill-train').classList.toggle('active', day === 'train');
+  document.getElementById('r-pill-rest').classList.toggle('active', day === 'rest');
+  renderResults('recomp', day);
+}
+
+// ─── TOAST ───
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ─── INIT ───
+document.querySelectorAll('.nav-tab').forEach((tab, i) => {
+  const screens = ['setup','goal','results','reference'];
+  tab.addEventListener('click', () => goTo(screens[i]));
+});
+</script>
+</body>
+</html>
